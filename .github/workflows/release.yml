@@ -3,12 +3,16 @@ on:
   push:
     tags: ["v*"]
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   release:
     runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     defaults:
       run:
         shell: bash
@@ -16,7 +20,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: The tag, the program and the changelog agree
         run: |
           v="${TAG#v}"
@@ -28,5 +32,14 @@ jobs:
       - run: cargo build --release --locked -p smooth-shell
       - name: It says what it should
         run: test "$(target/release/smooth.exe --version | tr -d '\r')" = "Smooth ${TAG#v}"
+      - name: Create SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -LiteralPath "target/release/smooth.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$PWD/SHA256SUMS.txt", "$hash  smooth.exe" + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: target/release/smooth.exe
       # Running copies look for a file of this name, and compare it with the sum GitHub keeps.
-      - run: gh release create "$TAG" target/release/smooth.exe --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md
+      - run: gh release create "$TAG" target/release/smooth.exe SHA256SUMS.txt --verify-tag --title "Smooth ${TAG#v}" --notes-file notes.md

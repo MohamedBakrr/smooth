@@ -3,6 +3,15 @@
 What is under a version here becomes the text of its release, and what the program shows before it updates. So it is written for
 those who use Smooth: what they will notice, in plain words.
 
+## 0.5.1
+
+### Security and release integrity
+
+- In-app update checks now use this fork's releases, so they cannot replace this build with an upstream binary.
+- Windows executable metadata identifies the program and its original filename.
+- Release builds publish a SHA-256 checksum and GitHub build provenance attestation.
+- GitHub Actions are pinned to immutable commit IDs from tagged releases.
+
 ## 0.5.0
 
 ### New
